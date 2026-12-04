@@ -43,3 +43,38 @@ using (auth.uid() = user_id);
 
 create index if not exists listings_created_at_idx on public.listings(created_at desc);
 create index if not exists listings_city_idx on public.listings(city);
+
+
+-- Complaints submitted by app users.
+create table if not exists public.complaints (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users(id) on delete cascade,
+  email text,
+  subject text not null,
+  message text not null,
+  status text not null default 'new',
+  created_at timestamptz not null default now()
+);
+
+alter table public.complaints enable row level security;
+
+drop policy if exists "Users can submit complaints" on public.complaints;
+create policy "Users can submit complaints"
+on public.complaints for insert to authenticated
+with check (auth.uid() = user_id);
+
+drop policy if exists "Users can view own complaints" on public.complaints;
+create policy "Users can view own complaints"
+on public.complaints for select to authenticated
+using (auth.uid() = user_id);
+
+drop policy if exists "Complaint admin can view all complaints" on public.complaints;
+create policy "Complaint admin can view all complaints"
+on public.complaints for select to authenticated
+using ((auth.jwt() ->> 'email') = 'sadradantwerpen@gmail.com');
+
+drop policy if exists "Complaint admin can update complaints" on public.complaints;
+create policy "Complaint admin can update complaints"
+on public.complaints for update to authenticated
+using ((auth.jwt() ->> 'email') = 'sadradantwerpen@gmail.com')
+with check ((auth.jwt() ->> 'email') = 'sadradantwerpen@gmail.com');
