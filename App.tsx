@@ -309,20 +309,31 @@ setNotifications(notificationData ?? []);
       setNotice("Vul het onderwerp en de klacht in.");
       return;
     }
-    const { error } = await supabase.from("complaints").insert({
+    const { data: complaint, error } = await supabase.from("complaints").insert({
       user_id: user.id,
       email: user.email,
       subject: complaintSubject.trim(),
       message: complaintText.trim(),
       status: "new",
-    });
+    }).select("id").single();
     if (error) { setNotice("Klacht versturen mislukt: " + error.message); return; }
     setComplaintSubject("");
     setComplaintText("");
     setShowComplaint(false);
-    setNotice("Je klacht is ontvangen. Bedankt voor je melding.");
-    // Email delivery is handled by the Supabase complaint-notification function when configured.
-    try { await supabase.functions.invoke("complaint-notification"); } catch (e) { console.error(e); }
+    try {
+      const { error: mailError } = await supabase.functions.invoke("complaint-notification", {
+        body: { complaint_id: complaint.id },
+      });
+      if (mailError) {
+        console.error("Complaint email notification failed:", mailError);
+        setNotice("Je klacht is opgeslagen, maar de e-mailmelding kon niet worden verzonden.");
+      } else {
+        setNotice("Je klacht is ontvangen en per e-mail gemeld. Bedankt.");
+      }
+    } catch (e) {
+      console.error(e);
+      setNotice("Je klacht is opgeslagen, maar de e-mailmelding kon niet worden verzonden.");
+    }
   }
 
   async function loadComplaints() {
