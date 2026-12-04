@@ -129,6 +129,9 @@ const [notificationsEnabled, setNotificationsEnabled] = useState(true);
   const [authLoading, setAuthLoading] = useState(false);
   const [password, setPassword] = useState("");
   const [name, setName] = useState("");
+  const [signupPhone, setSignupPhone] = useState("");
+  const [signupStreet, setSignupStreet] = useState("");
+  const [signupPostcode, setSignupPostcode] = useState("");
   const [isSignup, setIsSignup] = useState(false);
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
@@ -306,6 +309,11 @@ setNotifications(notificationData ?? []);
     return;
   }
 
+  if (isSignup && (!name.trim() || !signupPhone.trim() || !signupStreet.trim() || !signupPostcode.trim())) {
+    setNotice("Vul je naam, telefoonnummer, adres en postcode in.");
+    return;
+  }
+
   setAuthLoading(true);
 
   try {
@@ -325,7 +333,10 @@ setNotifications(notificationData ?? []);
           .from("profiles")
           .upsert({
             user_id: data.user.id,
-            display_name: name,
+            display_name: name.trim(),
+            phone: signupPhone.trim(),
+            street: signupStreet.trim(),
+            postcode: signupPostcode.trim(),
             role: "both",
           });
 
@@ -352,6 +363,9 @@ setNotifications(notificationData ?? []);
     setEmail("");
     setPassword("");
     setName("");
+    setSignupPhone("");
+    setSignupStreet("");
+    setSignupPostcode("");
   } catch (error) {
     setNotice(
       error instanceof Error
@@ -1646,6 +1660,12 @@ setNotice("Meldingen zijn ingeschakeld.");
               <>
                 <label>Naam</label>
                 <input value={name} onChange={(event) => setName(event.target.value)} placeholder="Je naam" />
+                <label>Telefoonnummer</label>
+                <input type="tel" value={signupPhone} onChange={(event) => setSignupPhone(event.target.value)} placeholder="+32 ..." />
+                <label>Adres</label>
+                <input value={signupStreet} onChange={(event) => setSignupStreet(event.target.value)} placeholder="Straat en huisnummer" />
+                <label>Postcode</label>
+                <input value={signupPostcode} onChange={(event) => setSignupPostcode(event.target.value)} placeholder="Bijvoorbeeld 2170" />
               </>
             )}
             <label>E-mailadres</label>
