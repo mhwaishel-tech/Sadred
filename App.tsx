@@ -151,6 +151,12 @@ const [notificationsEnabled, setNotificationsEnabled] = useState(true);
   const [offerMessage, setOfferMessage] = useState("");
   const [chatText, setChatText] = useState("");
   const [notice, setNotice] = useState("");
+  const [showComplaint, setShowComplaint] = useState(false);
+  const [complaintSubject, setComplaintSubject] = useState("");
+  const [complaintText, setComplaintText] = useState("");
+  const [complaints, setComplaints] = useState<any[]>([]);
+  const isComplaintAdmin = user?.email?.toLowerCase() === "sadradantwerpen@gmail.com";
+
 useEffect(() => {
   if (!notice) return;
 
@@ -296,7 +302,44 @@ setNotifications(notificationData ?? []);
 
     setLoading(false);
   }
-    async function handleAuth() {
+  
+  async function submitComplaint() {
+    if (!supabase || !user) { setShowLogin(true); return; }
+    if (!complaintSubject.trim() || !complaintText.trim()) {
+      setNotice("Vul het onderwerp en de klacht in.");
+      return;
+    }
+    const { error } = await supabase.from("complaints").insert({
+      user_id: user.id,
+      email: user.email,
+      subject: complaintSubject.trim(),
+      message: complaintText.trim(),
+      status: "new",
+    });
+    if (error) { setNotice("Klacht versturen mislukt: " + error.message); return; }
+    setComplaintSubject("");
+    setComplaintText("");
+    setShowComplaint(false);
+    setNotice("Je klacht is ontvangen. Bedankt voor je melding.");
+    // Email delivery is handled by the Supabase complaint-notification function when configured.
+    try { await supabase.functions.invoke("complaint-notification"); } catch (e) { console.error(e); }
+  }
+
+  async function loadComplaints() {
+    if (!supabase || !isComplaintAdmin) return;
+    const { data, error } = await supabase.from("complaints").select("*").order("created_at", { ascending: false });
+    if (error) setNotice("Klachten laden mislukt: " + error.message);
+    else setComplaints(data ?? []);
+  }
+
+  async function updateComplaintStatus(id: string, status: string) {
+    if (!supabase || !isComplaintAdmin) return;
+    const { error } = await supabase.from("complaints").update({ status }).eq("id", id);
+    if (error) setNotice(error.message);
+    else { setComplaints((items) => items.map((item) => item.id === id ? { ...item, status } : item)); }
+  }
+
+  async function handleAuth() {
   if (authLoading) return;
 
   if (!supabase) {
@@ -971,6 +1014,24 @@ setNotice("Meldingen zijn ingeschakeld.");
 }}>
   Schakel meldingen in
 </button>
+    <button onClick={() => {
+      setShowMenu(false);
+      if (!user) { setShowLogin(true); return; }
+      closeNavigationViews();
+      setShowComplaint(true);
+    }}>
+      Klacht indienen
+    </button>
+    {isComplaintAdmin && (
+      <button onClick={() => {
+        setShowMenu(false);
+        closeNavigationViews();
+        setShowComplaint(true);
+        loadComplaints();
+      }}>
+        Klachten beheren
+      </button>
+    )}
     {user ? (
   <button onClick={() => { setShowMenu(false); handleLogout(); }}>
     <LogOut size={17} /> Uitloggen
@@ -1651,6 +1712,40 @@ setNotice("Meldingen zijn ingeschakeld.");
         </div>
       )}
       
+
+      {showComplaint && (
+        <div className="modal-backdrop" onClick={() => setShowComplaint(false)}>
+          <div className="modal" onClick={(event) => event.stopPropagation()}>
+            <button className="close-btn" onClick={() => setShowComplaint(false)}><X /></button>
+            <h2>{isComplaintAdmin ? "Klachten" : "Klacht indienen"}</h2>
+            {!isComplaintAdmin && (
+              <>
+                <p>Beschrijf je klacht. We behandelen je melding zo snel mogelijk.</p>
+                <label>Onderwerp</label>
+                <input value={complaintSubject} onChange={(event) => setComplaintSubject(event.target.value)} placeholder="Onderwerp van je klacht" />
+                <label>Je klacht</label>
+                <textarea value={complaintText} onChange={(event) => setComplaintText(event.target.value)} placeholder="Schrijf hier je klacht..." rows={5} />
+                <button className="primary-btn full-btn" onClick={submitComplaint}>Klacht versturen</button>
+              </>
+            )}
+            {isComplaintAdmin && (
+              <div>
+                {complaints.length === 0 ? <p>Er zijn nog geen klachten.</p> : complaints.map((item) => (
+                  <div key={item.id} style={{ borderBottom: "1px solid #ddd", padding: "12px 0" }}>
+                    <strong>{item.subject}</strong>
+                    <p>{item.message}</p>
+                    <small>{item.email} · {new Date(item.created_at).toLocaleString("nl-BE")}</small>
+                    <p>Status: {item.status}</p>
+                    <button className="secondary-btn" onClick={() => updateComplaintStatus(item.id, "in behandeling")}>In behandeling</button>
+                    <button className="secondary-btn" onClick={() => updateComplaintStatus(item.id, "afgehandeld")}>Afgehandeld</button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
       {showLogin && (
         <div className="modal-backdrop" onClick={() => setShowLogin(false)}>
           <div className="modal" onClick={(event) => event.stopPropagation()}>
