@@ -321,7 +321,7 @@ setNotifications(notificationData ?? []);
     setComplaintText("");
     setShowComplaint(false);
     try {
-      const { error: mailError } = await supabase.functions.invoke("complaint-notificatio", {
+      const { error: mailError } = await supabase.functions.invoke("complaint-notification", {
         body: { complaint_id: complaint.id },
       });
       if (mailError) {
