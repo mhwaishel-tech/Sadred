@@ -1684,6 +1684,16 @@ setNotice("Meldingen zijn ingeschakeld.");
       ? "Registreren"
       : "Inloggen"}
 </button>
+            <button
+              type="button"
+              className="text-btn full-btn"
+              onClick={() => {
+                setIsSignup((current) => !current);
+                setNotice("");
+              }}
+            >
+              {isSignup ? "Heb je al een account? Inloggen" : "Nog geen account? Account aanmaken"}
+            </button>
           </div>
         </div>
       )}
