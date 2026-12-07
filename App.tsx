@@ -1784,8 +1784,6 @@ setNotice("Meldingen zijn ingeschakeld.");
             <h2>{isSignup ? "Account aanmaken" : "Welkom terug"}</h2>
             {isSignup && (
               <>
-                <button type="button" className="text-btn full-btn" onClick={() => setShowTerms(true)}>Algemene voorwaarden lezen</button>
-                <label style={{display:"flex",gap:10,alignItems:"center",margin:"10px 0"}}><input type="checkbox" checked={termsChecked} onChange={e=>setTermsChecked(e.target.checked)}/> Ik ga akkoord met de algemene voorwaarden.</label>
                 <label>Naam</label>
                 <input value={name} onChange={(event) => setName(event.target.value)} placeholder="Je naam" />
                 <label>Telefoonnummer</label>
@@ -1800,6 +1798,12 @@ setNotice("Meldingen zijn ingeschakeld.");
             <input type="email" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="naam@email.com" />
             <label>Wachtwoord</label>
             <input type="password" value={password} onChange={(event) => setPassword(event.target.value)} placeholder="Wachtwoord" />
+            {isSignup && (
+              <>
+                <button type="button" className="text-btn full-btn" onClick={() => setShowTerms(true)}>Algemene voorwaarden lezen</button>
+                <label style={{display:"flex",gap:10,alignItems:"center",margin:"10px 0"}}><input type="checkbox" checked={termsChecked} onChange={e=>setTermsChecked(e.target.checked)}/> Ik ga akkoord met de algemene voorwaarden.</label>
+              </>
+            )}
             
             <button
   className="primary-btn full-btn"
