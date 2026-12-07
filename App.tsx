@@ -321,13 +321,24 @@ setNotifications(notificationData ?? []);
     setComplaintText("");
     setShowComplaint(false);
     try {
-      const { error: mailError } = await supabase.functions.invoke("complaint-notification", {
+      const { data: mailData, error: mailError } = await supabase.functions.invoke("complaint-notification", {
         body: { complaint_id: complaint.id },
       });
       if (mailError) {
-        console.error("Complaint email notification failed:", mailError);
-        setNotice("Je klacht is opgeslagen, maar de e-mailmelding kon niet worden verzonden.");
+        let detail = mailError.message || "Onbekende fout";
+        const context = (mailError as any).context;
+        if (context && typeof context.clone === "function") {
+          try {
+            const responseText = await context.clone().text();
+            if (responseText) detail += " | " + responseText;
+          } catch {
+            // Keep the original error message if the response body cannot be read.
+          }
+        }
+        console.error("Complaint email notification failed:", mailError, detail);
+        setNotice("Klacht opgeslagen. E-mailfout: " + detail);
       } else {
+        console.log("Complaint email notification response:", mailData);
         setNotice("Je klacht is ontvangen en per e-mail gemeld. Bedankt.");
       }
     } catch (e) {
