@@ -2225,9 +2225,9 @@ setNotice("Meldingen zijn ingeschakeld.");
 )}
       
       <footer className="footer">
-        <a href="#" className="logo"><Recycle size={22} /> Sad Rad</a>
+        <a href="#" className="logo"><Recycle size={22} /> SDRD</a>
         <p>Geef spullen en hulp een tweede kans.</p>
-        <span>© {new Date().getFullYear()} Sad Rad</span>
+        <span>© {new Date().getFullYear()} SDRD</span>
       </footer>
     </main>
   );
