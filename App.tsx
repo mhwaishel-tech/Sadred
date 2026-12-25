@@ -462,9 +462,7 @@ async function sendPasswordReset() {
   }
   setAuthLoading(true);
   try {
-    const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
-      redirectTo: window.location.origin,
-    });
+    const { error } = await supabase.auth.resetPasswordForEmail(email.trim());
     if (error) {
       setNotice(error.message);
     } else {
