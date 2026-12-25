@@ -135,6 +135,7 @@ const [notificationsEnabled, setNotificationsEnabled] = useState(true);
   const [signupStreet, setSignupStreet] = useState("");
   const [signupPostcode, setSignupPostcode] = useState("");
   const [isSignup, setIsSignup] = useState(false);
+  const [forgotPassword, setForgotPassword] = useState(false);
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [city, setCity] = useState("");
@@ -446,6 +447,33 @@ setNotifications(notificationData ?? []);
         : "Er is een onverwachte fout opgetreden."
     );
     } finally {
+    setAuthLoading(false);
+  }
+}
+
+async function sendPasswordReset() {
+  if (!supabase) {
+    setNotice("Serververbinding ontbreekt.");
+    return;
+  }
+  if (!email.trim()) {
+    setNotice("Vul eerst je e-mailadres in.");
+    return;
+  }
+  setAuthLoading(true);
+  try {
+    const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
+      redirectTo: window.location.origin,
+    });
+    if (error) {
+      setNotice(error.message);
+    } else {
+      setNotice("Als dit e-mailadres bij SDRD bekend is, ontvang je een e-mail om je wachtwoord opnieuw in te stellen. Controleer ook je spammap.");
+      setForgotPassword(false);
+    }
+  } catch (error) {
+    setNotice(error instanceof Error ? error.message : "Verzoek mislukt.");
+  } finally {
     setAuthLoading(false);
   }
 }
@@ -1798,6 +1826,17 @@ setNotice("Meldingen zijn ingeschakeld.");
             <input type="email" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="naam@email.com" />
             <label>Wachtwoord</label>
             <input type="password" value={password} onChange={(event) => setPassword(event.target.value)} placeholder="Wachtwoord" />
+            {!isSignup && (
+              <button
+                type="button"
+                className="text-btn full-btn"
+                onClick={sendPasswordReset}
+                disabled={authLoading}
+              >
+                Wachtwoord vergeten?
+              </button>
+            )}
+
             {isSignup && (
               <>
                 <button type="button" className="text-btn full-btn" onClick={() => setShowTerms(true)}>Algemene voorwaarden lezen</button>
